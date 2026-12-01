@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Dados · Galícia Desenvolvimento Imobiliário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<style>
+:root{
+  --azul:#5CA1BC; --marinho:#00264A; --grafite:#171717; --texto:#000;
+  --cinza:#69727D; --cinza-esc:#494C4F; --nevoa:#F6F6F6; --linha:#E0E0E0; --linha2:#D1D1D1;
+  --azul-claro:#9CC7D8; --raio:20px; --raio-sm:10px;
+  --f:"Montserrat", Arial, Helvetica, sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--f);color:var(--texto);background:#fff;-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.5;letter-spacing:-.27px}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+
+/* ---------- topo ---------- */
+.strip{height:4px;background:var(--azul)}
+.topbar{background:var(--marinho);color:#fff;position:sticky;top:0;z-index:50;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.topbar__in{display:flex;align-items:center;gap:28px;height:78px}
+.brand{display:flex;align-items:center;min-width:150px;padding:6px 0;color:#fff;text-decoration:none}
+.brand img{height:46px;width:auto;display:block}
+.brand__txt{display:none;font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.2px}
+.brand__txt small{display:block;font-weight:300;font-size:9.5px;letter-spacing:2.2px;opacity:.85;margin-top:3px}
+.tabs{position:relative;display:flex;gap:6px;margin-left:auto;background:rgba(255,255,255,.07);padding:5px;border-radius:100px}
+.tab{position:relative;z-index:1;border:0;background:transparent;color:rgba(255,255,255,.78);font-weight:600;font-size:14px;padding:10px 22px;border-radius:100px;transition:color .3s;white-space:nowrap}
+.tab:hover{color:#fff}
+.tab.is-active{color:#fff}
+.tabs__ink{position:absolute;top:5px;bottom:5px;left:5px;border-radius:100px;background:var(--azul);transition:transform .45s cubic-bezier(.65,0,.25,1),width .45s cubic-bezier(.65,0,.25,1);box-shadow:0 4px 14px rgba(92,161,188,.35)}
+.lang{display:flex;border:1.5px solid rgba(255,255,255,.28);border-radius:100px;padding:3px}
+.lang button{border:0;background:transparent;color:rgba(255,255,255,.75);font-weight:700;font-size:12px;letter-spacing:.7px;padding:6px 12px;border-radius:100px;transition:all .25s}
+.lang button.is-on{background:#fff;color:var(--marinho)}
+
+/* ---------- estrutura ---------- */
+.panel{display:none}
+.panel.is-active{display:block;animation:fadeUp .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero{padding:56px 0 28px;position:relative;overflow:hidden}
+.hero__grid{display:grid;grid-template-columns:1fr 220px;gap:32px;align-items:center}
+.eyebrow{font-weight:300;font-size:20px;color:var(--azul);margin:0 0 6px;letter-spacing:0}
+h1{font-weight:700;font-size:clamp(32px,4.4vw,50px);line-height:1.1;letter-spacing:-.04em;color:var(--grafite);margin:0 0 14px}
+h2{font-weight:700;font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.035em;color:var(--grafite);margin:0 0 10px}
+h3{font-weight:600;font-size:16px;color:#050505;margin:0 0 4px;letter-spacing:-.2px}
+.lead{color:var(--cinza-esc);max-width:680px;margin:0}
+.note{font-size:12.5px;color:var(--cinza)}
+section.block{padding:28px 0}
+section.block--nevoa{background:var(--nevoa);padding:72px 0;margin-top:40px}
+.sec-head{margin-bottom:24px;max-width:760px}
+
+/* grafismo */
+.rings{width:220px;height:220px;justify-self:end}
+.rings .r{fill:none;stroke:var(--azul-claro);stroke-width:1}
+.rings .spin{transform-origin:110px 110px;animation:spin 40s linear infinite}
+.rings .spin2{transform-origin:110px 110px;animation:spin 28s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* cards e KPIs */
+.card{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);padding:24px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:8px 0 28px}
+.kpi{background:var(--nevoa);border-radius:var(--raio);padding:20px 22px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--azul)}
+.kpi__l{font-size:13px;color:var(--cinza-esc);font-weight:500}
+.kpi__v{font-size:30px;font-weight:700;color:var(--marinho);letter-spacing:-.03em;line-height:1.2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi__s{font-size:12px;color:var(--cinza);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* pílulas */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1.5px solid var(--azul);color:var(--azul);background:transparent;border-radius:100px;padding:8px 18px;font-weight:700;font-size:13px;letter-spacing:.4px;transition:all .25s;display:inline-flex;align-items:center;gap:8px}
+.pill:hover{background:rgba(92,161,188,.08)}
+.pill.is-on{background:var(--azul);color:#fff;box-shadow:0 6px 16px rgba(92,161,188,.3)}
+.pill .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.btn{font-weight:700;font-size:14px;letter-spacing:.7px;background:var(--azul);color:#fff;border:0;border-radius:100px;padding:13px 26px;transition:transform .2s, box-shadow .2s, opacity .2s;white-space:nowrap}
+.btn::after{content:" →"}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(92,161,188,.35)}
+.btn--contorno{background:transparent;color:var(--azul);border:1.5px solid var(--azul)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* mapa */
+.map-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.map-card{padding:20px 20px 16px;position:relative}
+.map-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.map-wrap{position:relative;border-radius:var(--raio-sm);overflow:hidden;background:linear-gradient(180deg,#FBFCFD,#F3F7F9)}
+#map{width:100%;height:auto;display:block;cursor:grab}
+#map:active{cursor:grabbing}
+#map .country{stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke;transition:opacity .2s}
+#map .country.has:hover{stroke:var(--marinho);stroke-width:1.6}
+#map .country.sel{stroke:var(--marinho);stroke-width:2}
+#map .sphere{fill:none;stroke:var(--linha);stroke-width:1;vector-effect:non-scaling-stroke}
+#map .grat{fill:none;stroke:#E6EEF2;stroke-width:.5;vector-effect:non-scaling-stroke}
+.zoom-ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom-ctl button{width:34px;height:34px;border-radius:50%;border:1px solid var(--linha);background:#fff;color:var(--marinho);font-weight:700;font-size:16px;line-height:1;box-shadow:0 2px 8px rgba(0,38,74,.08)}
+.zoom-ctl button:hover{border-color:var(--azul);color:var(--azul)}
+.map-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--cinza);font-size:14px;text-align:center;padding:20px}
+.legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--cinza-esc)}
+.legend__bar{width:260px;height:10px;border-radius:10px}
+.legend__ticks{display:flex;justify-content:space-between;width:260px;font-size:11px;color:var(--cinza);margin-top:3px}
+.legend__item{display:inline-flex;align-items:center;gap:6px}
+.legend__sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+.sw-nodata{background:repeating-linear-gradient(45deg,#F1F2F3 0 3px,#D9DCDF 3px 4px)}
+
+.side{display:flex;flex-direction:column;gap:20px}
+.detail__name{font-size:22px;font-weight:700;color:var(--grafite);letter-spacing:-.03em;line-height:1.2;margin:2px 0 2px}
+.detail__big{font-size:40px;font-weight:700;color:var(--marinho);letter-spacing:-.04em;line-height:1.1;margin-top:10px}
+.detail__unit{font-size:12px;color:var(--cinza)}
+.bars{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.bar__top{display:flex;justify-content:space-between;font-size:13px;font-weight:500}
+.bar__track{height:8px;background:var(--nevoa);border-radius:8px;overflow:hidden;margin-top:4px}
+.bar__fill{height:100%;border-radius:8px;width:0;transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.rankpill{display:inline-block;margin-top:14px;font-size:12px;font-weight:600;color:var(--azul);background:rgba(92,161,188,.1);padding:5px 12px;border-radius:100px}
+.top10{position:relative;margin-top:10px}
+.t10{position:absolute;left:0;right:0;height:30px;display:grid;grid-template-columns:22px 1fr 48px;align-items:center;gap:8px;font-size:13px;transition:top .6s cubic-bezier(.2,.7,.2,1),opacity .4s;cursor:pointer}
+.t10__i{color:var(--cinza);font-weight:600;font-size:12px}
+.t10__n{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;z-index:1;padding-left:8px}
+.t10__b{position:absolute;left:0;top:3px;bottom:3px;border-radius:6px;background:rgba(92,161,188,.18);z-index:-1;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.t10__v{text-align:right;font-weight:700;color:var(--marinho);font-size:12.5px}
+.t10:hover .t10__n{color:var(--azul)}
+
+/* correlação */
+.rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.rcard{background:#fff;border-radius:var(--raio);padding:22px;cursor:pointer;border:1.5px solid transparent;transition:border-color .25s, transform .25s, box-shadow .25s}
+.rcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,38,74,.07)}
+.rcard.is-on{border-color:var(--azul)}
+.rcard__h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--grafite)}
+.rcard__v{font-size:44px;font-weight:700;color:var(--marinho);letter-spacing:-.04em;line-height:1.1;margin:8px 0 2px}
+.rcard__v small{font-size:16px;font-weight:500;color:var(--cinza);letter-spacing:0;margin-right:6px}
+.gauge{position:relative;height:8px;border-radius:8px;background:#EEF1F3;margin:12px 0 6px}
+.gauge::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1.5px;background:var(--linha2)}
+.gauge__f{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--azul),var(--marinho));transition:width 1.1s cubic-bezier(.2,.7,.2,1), left 1.1s cubic-bezier(.2,.7,.2,1)}
+.gauge__t{display:flex;justify-content:space-between;font-size:10.5px;color:var(--cinza)}
+.rcard__s{font-size:13px;color:var(--cinza-esc);margin-top:8px}
+.rcard__s b{color:var(--azul);font-weight:600}
+.insight{background:var(--marinho);color:#fff;border-radius:var(--raio);padding:18px 24px;margin-bottom:20px;display:flex;align-items:center;gap:14px;font-size:15px}
+.insight b{color:var(--azul-claro)}
+.insight__ic{width:36px;height:36px;border-radius:50%;background:var(--azul);flex:0 0 36px;display:flex;align-items:center;justify-content:center}
+.corr-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.rbadge{font-size:13px;font-weight:700;color:#fff;background:var(--marinho);padding:6px 14px;border-radius:100px;white-space:nowrap}
+svg text{font-family:var(--f)}
+.axis text{font-size:11px;fill:var(--cinza)}
+.axis path,.axis line{stroke:var(--linha)}
+.grid line{stroke:#EEF1F3}
+.grid path{display:none}
+.axis-label{font-size:12px;fill:var(--cinza-esc);font-weight:500}
+.pt{cursor:pointer}
+.cell{cursor:pointer;transition:opacity .2s}
+.cell:hover{opacity:.85}
+
+/* nomes */
+.search{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.search__box{position:relative;flex:1 1 340px}
+.search__box input{width:100%;font-family:var(--f);font-size:22px;font-weight:600;color:var(--grafite);border:1.5px solid var(--linha2);border-radius:100px;padding:15px 56px 15px 56px;outline:none;transition:border-color .25s, box-shadow .25s;letter-spacing:-.4px}
+.search__box input:focus{border-color:var(--azul);box-shadow:0 0 0 5px rgba(92,161,188,.15)}
+.search__ic{position:absolute;left:20px;top:50%;transform:translateY(-50%);color:var(--azul)}
+.spinner{position:absolute;right:20px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:2.5px solid rgba(92,161,188,.25);border-top-color:var(--azul);opacity:0;transition:opacity .2s;animation:spin .8s linear infinite}
+.spinner.on{opacity:1}
+.seg{display:inline-flex;background:var(--nevoa);border-radius:100px;padding:4px}
+.seg button{border:0;background:transparent;font-weight:600;font-size:13px;color:var(--cinza-esc);padding:9px 16px;border-radius:100px;transition:all .25s}
+.seg button.is-on{background:#fff;color:var(--marinho);box-shadow:0 2px 8px rgba(0,38,74,.1)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;min-height:34px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--linha);border-radius:100px;padding:6px 8px 6px 14px;font-size:13px;font-weight:600;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.chip .dot{width:10px;height:10px;border-radius:50%}
+.chip small{font-weight:500;color:var(--cinza);font-size:11px}
+.chip button{border:0;background:var(--nevoa);width:22px;height:22px;border-radius:50%;color:var(--cinza-esc);font-size:13px;line-height:1}
+.chip button:hover{background:var(--azul);color:#fff}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.msg{font-size:13px;color:var(--cinza-esc);margin-top:10px;min-height:20px}
+.msg.err{color:#DD3333}
+.names-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:4px}
+.chart-wrap{position:relative}
+#lineChart{width:100%;height:auto;display:block}
+.line{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.peak-ring{fill:none;stroke-width:2;animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.peak-label rect{fill:var(--marinho)}
+.peak-label text{fill:#fff;font-size:11.5px;font-weight:600}
+.hover-line{stroke:var(--marinho);stroke-width:1;stroke-dasharray:3 4}
+.chart-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.6);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .3s;border-radius:var(--raio-sm)}
+.chart-loading.on{opacity:1}
+.chart-loading span{font-weight:600;color:var(--azul);font-size:14px;display:flex;gap:10px;align-items:center}
+.chart-empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;color:var(--cinza);font-size:14px;text-align:center}
+.chart-empty.on{display:flex}
+.rank-list{list-style:none;margin:12px 0 0;padding:0;max-height:560px;overflow:auto}
+.rank-list li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:13.5px;position:relative;opacity:0;animation:slideIn .5s cubic-bezier(.2,.7,.2,1) forwards}
+.rank-list li:hover{background:var(--nevoa)}
+.rank-list li .i{color:var(--cinza);font-weight:600;font-size:12px}
+.rank-list li .n{font-weight:600;position:relative}
+.rank-list li .b{position:absolute;left:30px;bottom:2px;height:3px;border-radius:3px;background:var(--azul-claro)}
+.rank-list li .v{font-weight:700;color:var(--marinho);font-size:12.5px}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+select{font-family:var(--f);font-size:13px;font-weight:600;color:var(--marinho);border:1.5px solid var(--linha2);border-radius:100px;padding:7px 14px;background:#fff;outline:none}
+select:focus{border-color:var(--azul)}
+
+/* tooltip */
+.tip{position:fixed;z-index:100;pointer-events:none;background:var(--marinho);color:#fff;border-radius:var(--raio-sm);padding:12px 14px;font-size:12.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,38,74,.25);opacity:0;transform:translateY(4px);transition:opacity .15s, transform .15s;min-width:170px;max-width:260px}
+.tip.on{opacity:1;transform:none}
+.tip b{font-size:14px;display:block;margin-bottom:4px;font-weight:700}
+.tip .row{display:flex;justify-content:space-between;gap:14px}
+.tip .row span:first-child{opacity:.8;display:inline-flex;align-items:center;gap:6px}
+.tip .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* rodapé */
+footer{background:var(--marinho);color:#fff;margin-top:72px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:40px 0;flex-wrap:wrap}
+.foot img{height:40px}
+.foot__made{font-size:15px;font-weight:500;letter-spacing:.2px}
+.heart{color:var(--azul);display:inline-block;animation:beat 1.3s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.28)}30%{transform:scale(1)}45%{transform:scale(1.18)}}
+.foot a{color:#fff;font-size:13px}
+.foot__small{font-size:12px;opacity:.7}
+
+@media (max-width:980px){
+  .map-grid,.corr-grid,.names-grid,.hero__grid{grid-template-columns:1fr}
+  .rings{display:none}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .rcards{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .topbar__in{height:auto;flex-wrap:wrap;padding:12px 0;gap:12px}
+  .tabs{order:3;width:100%;margin-left:0}
+  .tab{flex:1;padding:10px 8px;font-size:13px}
+  .lang{margin-left:auto}
+  .kpi__v{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="strip"></div>
+<header class="topbar">
+  <div class="wrap topbar__in">
+    <a class="brand" href="https://galiciadi.com.br" target="_blank" rel="noopener" aria-label="Galícia Desenvolvimento Imobiliário">
+      <img src="https://galiciadi.com.br/wp-content/uploads/2023/04/logo.svg" alt="Galícia Desenvolvimento Imobiliário" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="brand__txt">Galícia<small>DESENVOLVIMENTO IMOBILIÁRIO</small></span>
+    </a>
+    <nav class="tabs" role="tablist">
+      <span class="tabs__ink" aria-hidden="true"></span>
+      <button class="tab is-active" role="tab" data-tab="alcool" data-i18n="tabAlcohol">Consumo de álcool</button>
+      <button class="tab" role="tab" data-tab="nomes" data-i18n="tabNames">Nomes · IBGE</button>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button data-lang="pt" class="is-on">PT</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ================= ÁLCOOL ================= -->
+<div id="tab-alcool" class="panel is-active">
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div>
+        <p class="eyebrow" data-i18n="alcEyebrow"></p>
+        <h1 data-i18n="alcTitle"></h1>
+        <p class="lead" data-i18n="alcLead"></p>
+      </div>
+      <svg class="rings" viewBox="0 0 220 220" aria-hidden="true">
+        <circle class="r" cx="110" cy="110" r="106" stroke-dasharray="2 6"/>
+        <g class="spin"><circle class="r" cx="110" cy="110" r="90"/><circle cx="110" cy="20" r="4" fill="#9CC7D8"/></g>
+        <g class="spin2"><circle class="r" cx="110" cy="110" r="74" stroke-dasharray="40 10"/></g>
+        <circle cx="110" cy="110" r="54" fill="#5CA1BC"/>
+        <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" transform="translate(110 110)">
+          <path d="M0,-34 L17.3,-24 L17.3,-4 L0,6 L-17.3,-4 L-17.3,-24 Z M-17.3,-24 L0,-14 L17.3,-24 M0,-14 L0,6"/>
+          <path d="M0,6 L17.3,16 L17.3,36 L0,46 L-17.3,36 L-17.3,16 Z M-17.3,16 L0,26 L17.3,16 M0,26 L0,46" transform="translate(0 -12)"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="block" style="padding-top:0">
+    <div class="wrap">
+      <div class="kpis">
+        <div class="kpi"><div class="kpi__l" data-i18n="kCountries"></div><div class="kpi__v" id="kCountries">0</div><div class="kpi__s" data-i18n="kCountriesS"></div></div>
+        <div class="kpi"><div class="kpi__l" data-i18n="kAvg"></div><div class="kpi__v" id="kAvg">0</div><div class="kpi__s" id="kAvgS"></div></div>
+        <div class="kpi"><div class="kpi__l" data-i18n="kTop"></div><div class="kpi__v" id="kTop">–</div><div class="kpi__s" id="kTopS"></div></div>
+        <div class="kpi"><div class="kpi__l" data-i18n="kBrazil"></div><div class="kpi__v" id="kBr">0</div><div class="kpi__s" id="kBrS"></div></div>
+      </div>
+
+      <div class="sec-head">
+        <p class="eyebrow" data-i18n="mapEyebrow"></p>
+        <h2 data-i18n="mapTitle"></h2>
+      </div>
+
+      <div class="map-grid">
+        <div class="card map-card">
+          <div class="map-toolbar">
+            <div class="pills" id="metricPills"></div>
+          </div>
+          <div class="map-wrap">
+            <svg id="map" viewBox="0 0 960 500" role="img" aria-label="Mapa mundial"></svg>
+            <div class="zoom-ctl">
+              <button id="zIn" title="Zoom +">+</button>
+              <button id="zOut" title="Zoom −">−</button>
+              <button id="zReset" title="Reset" style="font-size:13px">⟲</button>
+            </div>
+            <div class="map-msg" id="mapMsg"></div>
+          </div>
+          <div class="legend" id="legend"></div>
+          <div class="note" style="margin-top:8px" data-i18n="mapHint"></div>
+        </div>
+
+        <div class="side">
+          <div class="card" id="detail"></div>
+          <div class="card">
+            <h3 id="top10Title"></h3>
+            <div class="note" id="top10Unit"></div>
+            <div class="top10" id="top10" style="height:300px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block block--nevoa">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow" data-i18n="corrEyebrow"></p>
+        <h2 data-i18n="corrTitle"></h2>
+        <p class="lead" data-i18n="corrLead"></p>
+      </div>
+      <div class="insight" id="insight"></div>
+      <div class="rcards" id="rcards"></div>
+      <div class="corr-grid">
+        <div class="card">
+          <div class="card-h">
+            <div><h3 id="scTitle"></h3><div class="note" data-i18n="scHint"></div></div>
+            <span class="rbadge" id="scR"></span>
+          </div>
+          <svg id="scatter" viewBox="0 0 640 420"></svg>
+        </div>
+        <div class="card">
+          <h3 data-i18n="matrixTitle"></h3>
+          <div class="note" data-i18n="matrixHint"></div>
+          <svg id="matrix" viewBox="0 0 400 400" style="margin-top:8px"></svg>
+        </div>
+      </div>
+      <p class="note" style="margin-top:20px" data-i18n="source"></p>
+    </div>
+  </section>
+</div>
+
+<!-- ================= NOMES ================= -->
+<div id="tab-nomes" class="panel">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow" data-i18n="nmEyebrow"></p>
+      <h1 data-i18n="nmTitle"></h1>
+      <p class="lead" data-i18n="nmLead"></p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:0">
+    <div class="wrap">
+      <div class="card">
+        <div class="search">
+          <div class="search__box">
+            <svg class="search__ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input id="nameInput" type="text" autocomplete="off" spellcheck="false" value="Laerte" maxlength="40">
+            <span class="spinner" id="spin"></span>
+          </div>
+          <div class="seg" id="sexSeg">
+            <button data-sex="" class="is-on" data-i18n="sexAll"></button>
+            <button data-sex="F" data-i18n="sexF"></button>
+            <button data-sex="M" data-i18n="sexM"></button>
+          </div>
+          <button class="btn btn--contorno" id="pinBtn" data-i18n="pin"></button>
+        </div>
+        <div class="msg" id="nameMsg"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="kpis" style="margin-top:20px">
+        <div class="kpi"><div class="kpi__l" data-i18n="nkTotal"></div><div class="kpi__v" id="nkTotal">0</div><div class="kpi__s" id="nkTotalS"></div></div>
+        <div class="kpi"><div class="kpi__l" data-i18n="nkPeak"></div><div class="kpi__v" id="nkPeak">–</div><div class="kpi__s" id="nkPeakS"></div></div>
+        <div class="kpi"><div class="kpi__l" data-i18n="nkLast"></div><div class="kpi__v" id="nkLast">0</div><div class="kpi__s" data-i18n="nkLastS"></div></div>
+        <div class="kpi"><div class="kpi__l" data-i18n="nkTrend"></div><div class="kpi__v" id="nkTrend">–</div><div class="kpi__s" data-i18n="nkTrendS"></div></div>
+      </div>
+
+      <div class="names-grid">
+        <div class="card">
+          <div class="card-h">
+            <div><h3 data-i18n="lcTitle"></h3><div class="note" data-i18n="lcHint"></div></div>
+            <button class="btn" id="replayBtn" data-i18n="replay" style="padding:10px 20px;font-size:13px"></button>
+          </div>
+          <div class="chart-wrap">
+            <svg id="lineChart" viewBox="0 0 900 440"></svg>
+            <div class="chart-loading" id="chartLoading"><span><span class="spinner on" style="position:static;margin:0"></span><span data-i18n="loading"></span></span></div>
+            <div class="chart-empty" id="chartEmpty"></div>
+          </div>
+          <p class="note" data-i18n="ibgeSource" style="margin:10px 0 0"></p>
+        </div>
+        <div class="card">
+          <div class="card-h" style="margin-bottom:0">
+            <h3 data-i18n="rkTitle"></h3>
+            <select id="decadeSel"></select>
+          </div>
+          <div class="note" data-i18n="rkHint"></div>
+          <ul class="rank-list" id="rankList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <img src="https://galiciadi.com.br/wp-content/uploads/2023/04/logo.svg" alt="Galícia Desenvolvimento Imobiliário" onerror="this.style.display='none'">
+    <div class="foot__made" id="madeWith">Feito com <span class="heart">♥</span> por Laerte</div>
+    <div style="text-align:right">
+      <div class="foot__small">Galícia Desenvolvimento Imobiliário</div>
+      <a href="https://galiciadi.com.br" target="_blank" rel="noopener">galiciadi.com.br</a>
+    </div>
+  </div>
+</footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+"use strict";
+if(!window.d3){document.getElementById('mapMsg').textContent='Não foi possível carregar a biblioteca de gráficos (D3). Verifique a conexão com a internet.';return;}
+
+/* ================= DADOS ================= */
+const DATA = [["Afghanistan","AF","004",0,0,0,0.0],["Albania","AL","008",89,132,54,4.9],["Algeria","DZ","012",25,0,14,0.7],["Andorra","AD","020",245,138,312,12.4],["Angola","AO","024",217,57,45,5.9],["Antigua & Barbuda","AG","028",102,128,45,4.9],["Argentina","AR","032",193,25,221,8.3],["Armenia","AM","051",21,179,11,3.8],["Australia","AU","036",261,72,212,10.4],["Austria","AT","040",279,75,191,9.7],["Azerbaijan","AZ","031",21,46,5,1.3],["Bahamas","BS","044",122,176,51,6.3],["Bahrain","BH","048",42,63,7,2.0],["Bangladesh","BD","050",0,0,0,0.0],["Barbados","BB","052",143,173,36,6.3],["Belarus","BY","112",142,373,42,14.4],["Belgium","BE","056",295,84,212,10.5],["Belize","BZ","084",263,114,8,6.8],["Benin","BJ","204",34,4,13,1.1],["Bhutan","BT","064",23,0,0,0.4],["Bolivia","BO","068",167,41,8,3.8],["Bosnia-Herzegovina","BA","070",76,173,8,4.6],["Botswana","BW","072",173,35,35,5.4],["Brazil","BR","076",245,145,16,7.2],["Brunei","BN","096",31,2,1,0.6],["Bulgaria","BG","100",231,252,94,10.3],["Burkina Faso","BF","854",25,7,7,4.3],["Burundi","BI","108",88,0,0,6.3],["Cote d'Ivoire","CI","384",37,1,7,4.0],["Cabo Verde","CV","132",144,56,16,4.0],["Cambodia","KH","116",57,65,1,2.2],["Cameroon","CM","120",147,1,4,5.8],["Canada","CA","124",240,122,100,8.2],["Central African Republic","CF","140",17,2,1,1.8],["Chad","TD","148",15,1,1,0.4],["Chile","CL","152",130,124,172,7.6],["China","CN","156",79,192,8,5.0],["Colombia","CO","170",159,76,3,4.2],["Comoros","KM","174",1,3,1,0.1],["Congo","CG","178",76,1,9,1.7],["Cook Islands","CK","184",0,254,74,5.9],["Costa Rica","CR","188",149,87,11,4.4],["Croatia","HR","191",230,87,254,10.2],["Cuba","CU","192",93,137,5,4.2],["Cyprus","CY","196",192,154,113,8.2],["Czech Republic","CZ","203",361,170,134,11.8],["North Korea","KP","408",0,0,0,0.0],["DR Congo","CD","180",32,3,1,2.3],["Denmark","DK","208",224,81,278,10.4],["Djibouti","DJ","262",15,44,3,1.1],["Dominica","DM","212",52,286,26,6.6],["Dominican Republic","DO","214",193,147,9,6.2],["Ecuador","EC","218",162,74,3,4.2],["Egypt","EG","818",6,4,1,0.2],["El Salvador","SV","222",52,69,2,2.2],["Equatorial Guinea","GQ","226",92,0,233,5.8],["Eritrea","ER","232",18,0,0,0.5],["Estonia","EE","233",224,194,59,9.5],["Ethiopia","ET","231",20,3,0,0.7],["Fiji","FJ","242",77,35,1,2.0],["Finland","FI","246",263,133,97,10.0],["France","FR","250",127,151,370,11.8],["Gabon","GA","266",347,98,59,8.9],["Gambia","GM","270",8,0,1,2.4],["Georgia","GE","268",52,100,149,5.4],["Germany","DE","276",346,117,175,11.3],["Ghana","GH","288",31,3,10,1.8],["Greece","GR","300",133,112,218,8.3],["Grenada","GD","308",199,438,28,11.9],["Guatemala","GT","320",53,69,2,2.2],["Guinea","GN","324",9,0,2,0.2],["Guinea-Bissau","GW","624",28,31,21,2.5],["Guyana","GY","328",93,302,1,7.1],["Haiti","HT","332",1,326,1,5.9],["Honduras","HN","340",69,98,2,3.0],["Hungary","HU","348",234,215,185,11.3],["Iceland","IS","352",233,61,78,6.6],["India","IN","356",9,114,0,2.2],["Indonesia","ID","360",5,1,0,0.1],["Iran","IR","364",0,0,0,0.0],["Iraq","IQ","368",9,3,0,0.2],["Ireland","IE","372",313,118,165,11.4],["Israel","IL","376",63,69,9,2.5],["Italy","IT","380",85,42,237,6.5],["Jamaica","JM","388",82,97,9,3.4],["Japan","JP","392",77,202,16,7.0],["Jordan","JO","400",6,21,1,0.5],["Kazakhstan","KZ","398",124,246,12,6.8],["Kenya","KE","404",58,22,2,1.8],["Kiribati","KI","296",21,34,1,1.0],["Kuwait","KW","414",0,0,0,0.0],["Kyrgyzstan","KG","417",31,97,6,2.4],["Laos","LA","418",62,0,123,6.2],["Latvia","LV","428",281,216,62,10.5],["Lebanon","LB","422",20,55,31,1.9],["Lesotho","LS","426",82,29,0,2.8],["Liberia","LR","430",19,152,2,3.1],["Libya","LY","434",0,0,0,0.0],["Lithuania","LT","440",343,244,56,12.9],["Luxembourg","LU","442",236,133,271,11.4],["Madagascar","MG","450",26,15,4,0.8],["Malawi","MW","454",8,11,1,1.5],["Malaysia","MY","458",13,4,0,0.3],["Maldives","MV","462",0,0,0,0.0],["Mali","ML","466",5,1,1,0.6],["Malta","MT","470",149,100,120,6.6],["Marshall Islands","MH","584",0,0,0,0.0],["Mauritania","MR","478",0,0,0,0.0],["Mauritius","MU","480",98,31,18,2.6],["Mexico","MX","484",238,68,5,5.5],["Micronesia","FM","583",62,50,18,2.3],["Monaco","MC","492",0,0,0,0.0],["Mongolia","MN","496",77,189,8,4.9],["Montenegro","ME","499",31,114,128,4.9],["Morocco","MA","504",12,6,10,0.5],["Mozambique","MZ","508",47,18,5,1.3],["Myanmar","MM","104",5,1,0,0.1],["Namibia","NA","516",376,3,1,6.8],["Nauru","NR","520",49,0,8,1.0],["Nepal","NP","524",5,6,0,0.2],["Netherlands","NL","528",251,88,190,9.4],["New Zealand","NZ","554",203,79,175,9.3],["Nicaragua","NI","558",78,118,1,3.5],["Niger","NE","562",3,2,1,0.1],["Nigeria","NG","566",42,5,2,9.1],["Niue","NU","570",188,200,7,7.0],["Norway","NO","578",169,71,129,6.7],["Oman","OM","512",22,16,1,0.7],["Pakistan","PK","586",0,0,0,0.0],["Palau","PW","585",306,63,23,6.9],["Panama","PA","591",285,104,18,7.2],["Papua New Guinea","PG","598",44,39,1,1.5],["Paraguay","PY","600",213,117,74,7.3],["Peru","PE","604",163,160,21,6.1],["Philippines","PH","608",71,186,1,4.6],["Poland","PL","616",343,215,56,10.9],["Portugal","PT","620",194,67,339,11.0],["Qatar","QA","634",1,42,7,0.9],["South Korea","KR","410",140,16,9,9.8],["Moldova","MD","498",109,226,18,6.3],["Romania","RO","642",297,122,167,10.4],["Russian Federation","RU","643",247,326,73,11.5],["Rwanda","RW","646",43,2,0,6.8],["St. Kitts & Nevis","KN","659",194,205,32,7.7],["St. Lucia","LC","662",171,315,71,10.1],["St. Vincent & the Grenadines","VC","670",120,221,11,6.3],["Samoa","WS","882",105,18,24,2.6],["San Marino","SM","674",0,0,0,0.0],["Sao Tome & Principe","ST","678",56,38,140,4.2],["Saudi Arabia","SA","682",0,5,0,0.1],["Senegal","SN","686",9,1,7,0.3],["Serbia","RS","688",283,131,127,9.6],["Seychelles","SC","690",157,25,51,4.1],["Sierra Leone","SL","694",25,3,2,6.7],["Singapore","SG","702",60,12,11,1.5],["Slovakia","SK","703",196,293,116,11.4],["Slovenia","SI","705",270,51,276,10.6],["Solomon Islands","SB","090",56,11,1,1.2],["Somalia","SO","706",0,0,0,0.0],["South Africa","ZA","710",225,76,81,8.2],["Spain","ES","724",284,157,112,10.0],["Sri Lanka","LK","144",16,104,0,2.2],["Sudan","SD","729",8,13,0,1.7],["Suriname","SR","740",128,178,7,5.6],["Swaziland","SZ","748",90,2,2,4.7],["Sweden","SE","752",152,60,186,7.2],["Switzerland","CH","756",185,100,280,10.2],["Syria","SY","760",5,35,16,1.0],["Tajikistan","TJ","762",2,15,0,0.3],["Thailand","TH","764",99,258,1,6.4],["Macedonia","MK","807",106,27,86,3.9],["Timor-Leste","TL","626",1,1,4,0.1],["Togo","TG","768",36,2,19,1.3],["Tonga","TO","776",36,21,5,1.1],["Trinidad & Tobago","TT","780",197,156,7,6.4],["Tunisia","TN","788",51,3,20,1.3],["Turkey","TR","792",51,22,7,1.4],["Turkmenistan","TM","795",19,71,32,2.2],["Tuvalu","TV","798",6,41,9,1.0],["Uganda","UG","800",45,9,0,8.3],["Ukraine","UA","804",206,237,45,8.9],["United Arab Emirates","AE","784",16,135,5,2.8],["United Kingdom","GB","826",219,126,195,10.4],["Tanzania","TZ","834",36,6,1,5.7],["USA","US","840",249,158,84,8.7],["Uruguay","UY","858",115,35,220,6.6],["Uzbekistan","UZ","860",25,101,8,2.4],["Vanuatu","VU","548",21,18,11,0.9],["Venezuela","VE","862",333,100,3,7.7],["Vietnam","VN","704",111,2,1,2.0],["Yemen","YE","887",6,0,0,0.1],["Zambia","ZM","894",32,19,4,2.5],["Zimbabwe","ZW","716",64,18,4,4.7]];
+const rows = DATA.map(d=>({key:d[0],a2:d[1],num:d[2],beer:d[3],spirit:d[4],wine:d[5],litres:d[6]}));
+const BEV = ['beer','spirit','wine'];
+const VARS = ['beer','spirit','wine','litres'];
+const COLORS = {beer:'#5CA1BC', spirit:'#00264A', wine:'#9CC7D8', litres:'#69727D', none:'#D1D1D1'};
+const WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json';
+const IBGE = 'https://servicodados.ibge.gov.br/api/v2/censos/nomes/';
+
+/* ================= IDIOMA ================= */
+const T = {
+pt:{
+  tabAlcohol:'Consumo de álcool', tabNames:'Nomes · IBGE',
+  alcEyebrow:'Panorama global', alcTitle:'Consumo de álcool no mundo',
+  alcLead:'Doses anuais por pessoa de cerveja, destilados e vinho, e litros de álcool puro, em 193 países. Explore o mapa, compare países e veja qual bebida mais pesa no consumo total.',
+  kCountries:'Países analisados', kCountriesS:'base drinks.csv', kAvg:'Média mundial', kTop:'Maior consumo', kBrazil:'Brasil',
+  mapEyebrow:'Mapa coroplético', mapTitle:'Onde se bebe mais',
+  mapHint:'Passe o mouse para ver os valores, clique para detalhar. Arraste para mover; Ctrl + roda do mouse ou os botões para zoom.',
+  beer:'Cerveja', spirit:'Destilados', wine:'Vinho', litres:'Álcool puro', dominant:'Bebida predominante', none:'Sem consumo',
+  litresShort:'Álc. puro',
+  unitServ:'doses/ano por pessoa', unitLitres:'litros de álcool puro/ano por pessoa', unitL:'L', unitD:'doses',
+  noData:'Sem dados', detailHint:'Clique em um país no mapa.',
+  rankOf:'{n}º de 193 em álcool puro', top10:'Top 10 · {m}',
+  domSub:'bebida com mais doses por pessoa', countries:'países',
+  loadingMap:'Carregando mapa…', mapErr:'Não foi possível carregar o mapa (é preciso conexão com a internet). Os demais gráficos seguem funcionando.',
+  corrEyebrow:'Correlação de Pearson', corrTitle:'O que mais explica o consumo total',
+  corrLead:'Coeficiente r entre as doses de cada bebida e os litros de álcool puro por pessoa. Quanto mais perto de 1, mais forte a relação positiva.',
+  strong:'forte', moderate:'moderada', weak:'fraca', vweak:'muito fraca', pos:'positiva', neg:'negativa', corr:'Correlação',
+  r2:'R² = {p}: explica {p} da variação do total',
+  scHint:'Cada ponto é um país; a linha é a regressão linear.', scR:'r = {r}',
+  matrixTitle:'Matriz de correlação', matrixHint:'Clique em uma célula para ver o par na dispersão.',
+  insight:'<b>{bev}</b> é a bebida mais associada ao total de álcool puro (r = {r}, correlação {s}). Em seguida vêm {b2} (r = {r2}) e {b3} (r = {r3}).',
+  source:'Fonte: drinks.csv. Dados da OMS (2010), compilados pelo FiveThirtyEight. Valores anuais por pessoa.',
+  vsLitres:'vs. álcool puro',
+  nmEyebrow:'Censo IBGE', nmTitle:'Nomes do Brasil',
+  nmLead:'Digite um nome e veja na hora quantas pessoas nasceram com ele em cada década, segundo o Censo 2010. Fixe nomes para comparar até quatro curvas.',
+  namePh:'Digite um nome…', sexAll:'Todos', sexF:'Feminino', sexM:'Masculino', pin:'Fixar para comparar',
+  nkTotal:'Total de registros', nkPeak:'Década de pico', nkLast:'Nascidos em 2000–2009', nkLastS:'última década do Censo', nkTrend:'Variação recente', nkTrendS:'2000s vs. 1990s',
+  lcTitle:'Nascimentos por década', lcHint:'Passe o mouse sobre o gráfico para comparar as décadas.', replay:'Reproduzir',
+  loading:'Buscando no IBGE…', notFound:'Nome "{n}" não encontrado no Censo do IBGE.', netErr:'Não foi possível consultar a API do IBGE. Verifique a conexão.',
+  typeName:'Digite um nome para começar.', onlyLetters:'Use apenas letras (um único nome).',
+  found:'{n}: {t} registros no Censo.', current:'atual', maxPinned:'Limite de 4 nomes no gráfico.',
+  rkTitle:'Ranking de nomes', rkHint:'Os mais frequentes. Clique para ver a curva.', allDecades:'Todas as décadas',
+  before1930:'até 1930', peakOf:'pico em {d}', decade:'Década de nascimento', births:'Nascimentos',
+  ibgeSource:'Fonte: IBGE, Censo Demográfico 2010 (API de Nomes v2).', of:'de', peak:'Pico',
+  made:'Feito com <span class="heart">♥</span> por Laerte'
+},
+en:{
+  tabAlcohol:'Alcohol consumption', tabNames:'Names · IBGE',
+  alcEyebrow:'Global overview', alcTitle:'Alcohol consumption worldwide',
+  alcLead:'Annual servings per person of beer, spirits and wine, plus litres of pure alcohol, across 193 countries. Explore the map, compare countries and see which drink weighs most on total consumption.',
+  kCountries:'Countries analysed', kCountriesS:'drinks.csv dataset', kAvg:'World average', kTop:'Highest consumption', kBrazil:'Brazil',
+  mapEyebrow:'Choropleth map', mapTitle:'Where people drink the most',
+  mapHint:'Hover to see values, click for details. Drag to pan; Ctrl + mouse wheel or the buttons to zoom.',
+  beer:'Beer', spirit:'Spirits', wine:'Wine', litres:'Pure alcohol', dominant:'Dominant drink', none:'No consumption',
+  litresShort:'Pure alc.',
+  unitServ:'servings/year per person', unitLitres:'litres of pure alcohol/year per person', unitL:'L', unitD:'servings',
+  noData:'No data', detailHint:'Click a country on the map.',
+  rankOf:'#{n} of 193 in pure alcohol', top10:'Top 10 · {m}',
+  domSub:'drink with most servings per person', countries:'countries',
+  loadingMap:'Loading map…', mapErr:'The map could not be loaded (an internet connection is required). The other charts still work.',
+  corrEyebrow:'Pearson correlation', corrTitle:'What best explains total consumption',
+  corrLead:'Coefficient r between servings of each drink and litres of pure alcohol per person. The closer to 1, the stronger the positive relationship.',
+  strong:'strong', moderate:'moderate', weak:'weak', vweak:'very weak', pos:'positive', neg:'negative', corr:'Correlation',
+  r2:'R² = {p}: explains {p} of the variation in the total',
+  scHint:'Each dot is a country; the line is the linear regression.', scR:'r = {r}',
+  matrixTitle:'Correlation matrix', matrixHint:'Click a cell to see that pair in the scatter plot.',
+  insight:'<b>{bev}</b> is the drink most associated with total pure alcohol (r = {r}, {s} correlation). Next come {b2} (r = {r2}) and {b3} (r = {r3}).',
+  source:'Source: drinks.csv. WHO data (2010), compiled by FiveThirtyEight. Annual values per person.',
+  vsLitres:'vs. pure alcohol',
+  nmEyebrow:'IBGE Census', nmTitle:'Names of Brazil',
+  nmLead:'Type a name and instantly see how many people were born with it in each decade, according to the 2010 Census. Pin names to compare up to four curves.',
+  namePh:'Type a name…', sexAll:'All', sexF:'Female', sexM:'Male', pin:'Pin to compare',
+  nkTotal:'Total records', nkPeak:'Peak decade', nkLast:'Born 2000–2009', nkLastS:'last Census decade', nkTrend:'Recent change', nkTrendS:'2000s vs. 1990s',
+  lcTitle:'Births per decade', lcHint:'Hover over the chart to compare decades.', replay:'Replay',
+  loading:'Querying IBGE…', notFound:'Name "{n}" was not found in the IBGE Census.', netErr:'Could not reach the IBGE API. Check your connection.',
+  typeName:'Type a name to get started.', onlyLetters:'Use letters only (a single first name).',
+  found:'{n}: {t} records in the Census.', current:'current', maxPinned:'Up to 4 names on the chart.',
+  rkTitle:'Name ranking', rkHint:'The most frequent ones. Click to see the curve.', allDecades:'All decades',
+  before1930:'before 1930', peakOf:'peak in {d}', decade:'Decade of birth', births:'Births',
+  ibgeSource:'Source: IBGE, 2010 Population Census (Names API v2).', of:'of', peak:'Peak',
+  made:'Made with <span class="heart">♥</span> by Laerte'
+}};
+const state = {lang:'pt', metric:'litres', sel:'BR', sx:'beer', sy:'litres', tab:'alcool'};
+const t = (k, vars) => { let s = (T[state.lang][k] ?? k); if(vars) for(const v in vars) s = s.split('{'+v+'}').join(vars[v]); return s; };
+const loc = () => state.lang==='pt' ? 'pt-BR' : 'en-US';
+const nf = (v, d=0) => new Intl.NumberFormat(loc(), {minimumFractionDigits:d, maximumFractionDigits:d}).format(v);
+const nfc = v => new Intl.NumberFormat(loc(), {notation:'compact', maximumFractionDigits:1}).format(v);
+const dnCache = {};
+function cname(d){
+  if(!d) return '';
+  const l = loc();
+  try{ dnCache[l] = dnCache[l] || new Intl.DisplayNames([l], {type:'region'}); return dnCache[l].of(d.a2) || d.key; }
+  catch(e){ return d.key; }
+}
+const unitOf = m => m==='litres' ? t('unitLitres') : t('unitServ');
+const fmtVal = (m, v) => m==='litres' ? nf(v,1) : nf(v,0);
+const byA2 = new Map(rows.map(d=>[d.a2,d]));
+
+const tip = document.getElementById('tip');
+function showTip(html, ev){
+  tip.innerHTML = html; tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 16, y = ev.clientY + 16;
+  if(x + w > window.innerWidth - 8) x = ev.clientX - w - 16;
+  if(y + h > window.innerHeight - 8) y = ev.clientY - h - 16;
+  tip.style.left = x+'px'; tip.style.top = y+'px';
+}
+const hideTip = () => tip.classList.remove('on');
+
+function countUp(el, to, fmt){
+  const from = el.__v ?? 0; el.__v = to;
+  d3.select(el).transition().duration(900).ease(d3.easeCubicOut)
+    .tween('text', function(){ const i = d3.interpolateNumber(from, to); return tt => { this.textContent = fmt(i(tt)); }; });
+}
+
+/* ================= TABS + IDIOMA ================= */
+const ink = document.querySelector('.tabs__ink');
+function moveInk(){
+  const a = document.querySelector('.tab.is-active'); if(!a) return;
+  ink.style.width = a.offsetWidth+'px';
+  ink.style.transform = `translateX(${a.offsetLeft-5}px)`;
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  if(b.dataset.tab === state.tab) return;
+  state.tab = b.dataset.tab;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('is-active', x===b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('is-active', p.id === 'tab-'+state.tab));
+  moveInk(); hideTip();
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(state.tab==='nomes') Names.activate();
+}));
+window.addEventListener('resize', moveInk);
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
+  state.lang = b.dataset.lang;
+  document.querySelectorAll('.lang button').forEach(x => x.classList.toggle('is-on', x===b));
+  applyLang();
+}));
+
+function applyLang(){
+  document.documentElement.lang = state.lang==='pt' ? 'pt-BR' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+  document.getElementById('nameInput').placeholder = t('namePh');
+  document.getElementById('madeWith').innerHTML = t('made');
+  document.title = (state.lang==='pt' ? 'Painel de Dados' : 'Data Dashboard') + ' · Galícia Desenvolvimento Imobiliário';
+  requestAnimationFrame(moveInk);
+  Alcohol.relang();
+  Names.relang();
+}
+
+/* ================= ÁLCOOL ================= */
+const Alcohol = (function(){
+  const W = 960, H = 500;
+  const svg = d3.select('#map');
+  const defs = svg.append('defs');
+  const pat = defs.append('pattern').attr('id','nodata').attr('patternUnits','userSpaceOnUse').attr('width',5).attr('height',5).attr('patternTransform','rotate(45)');
+  pat.append('rect').attr('width',5).attr('height',5).attr('fill','#F1F2F3');
+  pat.append('line').attr('x1',0).attr('y1',0).attr('x2',0).attr('y2',5).attr('stroke','#D9DCDF').attr('stroke-width',1.2);
+  const gRoot = svg.append('g');
+  const projection = d3.geoNaturalEarth1();
+  const path = d3.geoPath(projection);
+  let paths = null;
+  const msg = document.getElementById('mapMsg');
+  msg.textContent = t('loadingMap');
+
+  const zoom = d3.zoom().scaleExtent([1,10]).translateExtent([[-50,-50],[W+50,H+50]])
+    .filter(e => e.type==='wheel' ? e.ctrlKey : (!e.button))
+    .on('zoom', e => gRoot.attr('transform', e.transform));
+  svg.call(zoom).on('dblclick.zoom', null);
+  document.getElementById('zIn').onclick = () => svg.transition().duration(500).call(zoom.scaleBy, 1.7);
+  document.getElementById('zOut').onclick = () => svg.transition().duration(500).call(zoom.scaleBy, 1/1.7);
+  document.getElementById('zReset').onclick = () => svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity);
+
+  const interp = d3.interpolateRgbBasis(['#EEF5F8','#C4DEE9','#5CA1BC','#1D5A80','#00264A']);
+  let color = d3.scaleSequential(interp);
+  const dominant = d => { const mx = d3.max(BEV, b=>d[b]); if(!mx) return 'none'; return BEV.find(b=>d[b]===mx); };
+  const fillFor = d => {
+    if(!d) return 'url(#nodata)';
+    if(state.metric==='dominant') return COLORS[dominant(d)];
+    return color(d[state.metric]);
+  };
+  const rankLitres = new Map([...rows].sort((a,b)=>b.litres-a.litres).map((d,i)=>[d.a2,i+1]));
+
+  // Pílulas de filtro
+  const pillsEl = document.getElementById('metricPills');
+  const METRICS = ['litres','beer','spirit','wine','dominant'];
+  function renderPills(){
+    pillsEl.innerHTML = '';
+    METRICS.forEach(m => {
+      const b = document.createElement('button');
+      b.className = 'pill' + (state.metric===m ? ' is-on' : '');
+      b.innerHTML = (m==='dominant' ? '' : `<span class="dot" style="background:${state.metric===m?'#fff':COLORS[m]}"></span>`) + t(m);
+      b.onclick = () => { state.metric = m; renderPills(); update(); };
+      pillsEl.appendChild(b);
+    });
+  }
+
+  // Mapa
+  fetch(WORLD_URL).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(topo => {
+    const fc = topojson.feature(topo, topo.objects.countries);
+    const byNum = new Map(rows.map(d=>[d.num,d]));
+    const sd = byNum.get('729'); if(sd) byNum.set('736', sd);
+    const feats = fc.features.filter(f => String(f.id) !== '010');
+    feats.forEach(f => { f.data = byNum.get(String(f.id).padStart(3,'0')) || null; });
+    projection.fitExtent([[8,8],[W-8,H-8]], {type:'Sphere'});
+    gRoot.append('path').attr('class','grat').attr('d', path(d3.geoGraticule10()));
+    gRoot.append('path').attr('class','sphere').attr('d', path({type:'Sphere'}));
+    paths = gRoot.append('g').selectAll('path').data(feats).join('path')
+      .attr('class', d => 'country' + (d.data ? ' has' : ''))
+      .attr('d', path)
+      .attr('fill', '#EEF1F3')
+      .on('mousemove', (ev, f) => showTip(tipHtml(f), ev))
+      .on('mouseleave', hideTip)
+      .on('click', (ev, f) => { if(f.data){ state.sel = f.data.a2; renderDetail(); markSel(); } });
+    msg.textContent = ''; msg.style.display = 'none';
+    // entrada animada: países "acendem" de oeste para leste
+    paths.transition().delay(f => { const c = path.centroid(f); return isFinite(c[0]) ? c[0]*1.1 : 0; }).duration(700).attr('fill', f => fillFor(f.data));
+    markSel();
+  }).catch(() => { msg.dataset.err = '1'; msg.textContent = t('mapErr'); });
+
+  function tipHtml(f){
+    const d = f.data;
+    if(!d) return `<b>${(f.properties && f.properties.name) || ''}</b>${t('noData')}`;
+    const rowsH = BEV.map(b => `<div class="row"><span><i class="dot" style="background:${COLORS[b]}"></i>${t(b)}</span><span>${nf(d[b])} ${t('unitD')}</span></div>`).join('');
+    return `<b>${cname(d)}</b>${rowsH}<div class="row" style="margin-top:4px;border-top:1px solid rgba(255,255,255,.2);padding-top:4px"><span>${t('litres')}</span><span><strong>${nf(d.litres,1)} ${t('unitL')}</strong></span></div>`;
+  }
+  function markSel(){ if(paths) paths.classed('sel', f => f.data && f.data.a2===state.sel).filter('.sel').raise(); }
+
+  function renderLegend(){
+    const el = document.getElementById('legend');
+    if(state.metric==='dominant'){
+      const counts = d3.rollup(rows, v=>v.length, dominant);
+      el.innerHTML = [...BEV,'none'].map(b => `<span class="legend__item"><i class="legend__sw" style="background:${COLORS[b]}"></i>${t(b)} <span class="note">(${counts.get(b)||0})</span></span>`).join('')
+        + `<span class="legend__item"><i class="legend__sw sw-nodata"></i>${t('noData')}</span>`;
+      return;
+    }
+    const mx = color.domain()[1];
+    const stops = d3.range(0,1.01,.1).map(p=>interp(p)).join(',');
+    el.innerHTML = `<div><div class="legend__bar" style="background:linear-gradient(90deg,${stops})"></div>
+      <div class="legend__ticks"><span>0</span><span>${fmtVal(state.metric, mx/2)}</span><span>${fmtVal(state.metric, mx)}</span></div></div>
+      <span>${unitOf(state.metric)}</span>
+      <span class="legend__item"><i class="legend__sw sw-nodata"></i>${t('noData')}</span>`;
+  }
+
+  function renderKpis(){
+    const m = state.metric==='dominant' ? 'litres' : state.metric;
+    countUp(document.getElementById('kCountries'), rows.length, v=>nf(v));
+    countUp(document.getElementById('kAvg'), d3.mean(rows, d=>d[m]), v=>fmtVal(m, v) + (m==='litres' ? ' L' : ''));
+    document.getElementById('kAvgS').textContent = unitOf(m);
+    const top = d3.greatest(rows, d=>d[m]);
+    document.getElementById('kTop').textContent = cname(top);
+    document.getElementById('kTopS').textContent = `${fmtVal(m, top[m])} · ${t(m)}`;
+    const br = byA2.get('BR');
+    countUp(document.getElementById('kBr'), br[m], v=>fmtVal(m, v) + (m==='litres' ? ' L' : ''));
+    const pos = [...rows].sort((a,b)=>b[m]-a[m]).findIndex(d=>d.a2==='BR')+1;
+    document.getElementById('kBrS').textContent = (state.lang==='pt' ? `${pos}º no ranking de ` : `#${pos} in `) + t(m).toLowerCase();
+  }
+
+  function renderDetail(){
+    const el = document.getElementById('detail');
+    const d = byA2.get(state.sel);
+    if(!d){ el.innerHTML = `<p class="note">${t('detailHint')}</p>`; return; }
+    const mx = d3.max(rows, r=>d3.max(BEV, b=>r[b]));
+    el.innerHTML = `<p class="eyebrow" style="font-size:15px;margin:0">${t('detailHint')}</p>
+      <div class="detail__name">${cname(d)}</div>
+      <div class="detail__big">${nf(d.litres,1)} L</div>
+      <div class="detail__unit">${t('unitLitres')}</div>
+      <div class="bars">${BEV.map(b=>`<div><div class="bar__top"><span>${t(b)}</span><span>${nf(d[b])} ${t('unitD')}</span></div>
+        <div class="bar__track"><div class="bar__fill" data-w="${d[b]/mx*100}" style="background:${COLORS[b]}"></div></div></div>`).join('')}</div>
+      <span class="rankpill">${t('rankOf',{n:rankLitres.get(d.a2)})}</span>`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.bar__fill').forEach(f=>f.style.width=f.dataset.w+'%')));
+  }
+
+  function renderTop10(){
+    const m = state.metric==='dominant' ? 'litres' : state.metric;
+    document.getElementById('top10Title').textContent = t('top10',{m:t(m)});
+    document.getElementById('top10Unit').textContent = unitOf(m);
+    const top = [...rows].sort((a,b)=>b[m]-a[m]).slice(0,10);
+    const mx = top[0][m];
+    const sel = d3.select('#top10').selectAll('.t10').data(top, d=>d.a2);
+    sel.exit().style('opacity',0).transition().duration(400).remove();
+    const en = sel.enter().append('div').attr('class','t10').style('opacity',0).style('top', (d,i)=>(i*30+20)+'px')
+      .on('click', (e,d)=>{ state.sel=d.a2; renderDetail(); markSel(); });
+    en.append('span').attr('class','t10__i');
+    const n = en.append('span').attr('class','t10__n'); n.append('span').attr('class','t10__b').style('width','0%'); n.append('span').attr('class','t10__txt');
+    en.append('span').attr('class','t10__v');
+    const all = en.merge(sel);
+    all.select('.t10__i').text((d,i)=>i+1);
+    all.select('.t10__txt').text(d=>cname(d));
+    all.select('.t10__v').text(d=>fmtVal(m, d[m]));
+    requestAnimationFrame(()=>{ all.style('opacity',1).style('top',(d,i)=>(i*30)+'px'); all.select('.t10__b').style('width', d=>(d[m]/mx*100)+'%'); });
+  }
+
+  function update(){
+    if(state.metric!=='dominant') color.domain([0, d3.max(rows, d=>d[state.metric])]);
+    if(paths) paths.transition().duration(750).ease(d3.easeCubicInOut).attr('fill', f=>fillFor(f.data));
+    renderLegend(); renderKpis(); renderTop10();
+  }
+
+  /* ---------- Correlação ---------- */
+  function pearson(xs, ys){
+    const mx = d3.mean(xs), my = d3.mean(ys);
+    let num=0, dx=0, dy=0;
+    for(let i=0;i<xs.length;i++){ const a=xs[i]-mx, b=ys[i]-my; num+=a*b; dx+=a*a; dy+=b*b; }
+    return num/Math.sqrt(dx*dy);
+  }
+  const R = {};
+  VARS.forEach(a => { R[a] = {}; VARS.forEach(b => { R[a][b] = a===b ? 1 : pearson(rows.map(d=>d[a]), rows.map(d=>d[b])); }); });
+  const strength = r => { const a=Math.abs(r); return a>=.7?'strong':a>=.4?'moderate':a>=.2?'weak':'vweak'; };
+
+  function renderCorrCards(){
+    const order = [...BEV].sort((a,b)=>R[b].litres-R[a].litres);
+    document.getElementById('insight').innerHTML = `<span class="insight__ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 18l5-6 4 3 7-9"/></svg></span><span>${t('insight',{bev:t(order[0]), r:nf(R[order[0]].litres,2), s:t(strength(R[order[0]].litres)), b2:t(order[1]).toLowerCase(), r2:nf(R[order[1]].litres,2), b3:t(order[2]).toLowerCase(), r3:nf(R[order[2]].litres,2)})}</span>`;
+    const box = document.getElementById('rcards');
+    box.innerHTML = BEV.map(b => {
+      const r = R[b].litres;
+      return `<div class="rcard ${state.sx===b && state.sy==='litres' ? 'is-on':''}" data-b="${b}">
+        <div class="rcard__h"><i style="width:10px;height:10px;border-radius:50%;display:inline-block;background:${COLORS[b]}"></i>${t(b)} <span class="note" style="font-weight:400">${t('vsLitres')}</span></div>
+        <div class="rcard__v"><small>r</small><span class="rv">0</span></div>
+        <div class="gauge"><div class="gauge__f" data-r="${r}"></div></div>
+        <div class="gauge__t"><span>−1</span><span>0</span><span>+1</span></div>
+        <div class="rcard__s">${t('corr')} <b>${t(strength(r))} ${r>=0?t('pos'):t('neg')}</b> · ${t('r2',{p:nf(r*r*100,0)+'%'})}</div></div>`;
+    }).join('');
+    box.querySelectorAll('.rcard').forEach(c => {
+      c.onclick = () => { state.sx = c.dataset.b; state.sy = 'litres'; renderCorrCards(); drawScatter(); drawMatrix(); };
+      countUp(c.querySelector('.rv'), R[c.dataset.b].litres, v=>nf(v,2));
+    });
+    requestAnimationFrame(()=>requestAnimationFrame(()=>box.querySelectorAll('.gauge__f').forEach(g=>{
+      const r = +g.dataset.r; g.style.width = Math.abs(r)*50+'%'; g.style.left = (r>=0 ? 50 : 50 + r*50)+'%';
+    })));
+  }
+
+  // Dispersão
+  const SW=640, SH=420, sm={t:16,r:20,b:54,l:58};
+  const ssvg = d3.select('#scatter');
+  const sgGrid = ssvg.append('g').attr('class','grid');
+  const sgX = ssvg.append('g').attr('class','axis').attr('transform',`translate(0,${SH-sm.b})`);
+  const sgY = ssvg.append('g').attr('class','axis').attr('transform',`translate(${sm.l},0)`);
+  const sReg = ssvg.append('line').attr('stroke','#00264A').attr('stroke-width',2).attr('stroke-dasharray','6 5').attr('opacity',.75);
+  const sgPts = ssvg.append('g');
+  const sLabX = ssvg.append('text').attr('class','axis-label').attr('x',(SW+sm.l-sm.r)/2).attr('y',SH-12).attr('text-anchor','middle');
+  const sLabY = ssvg.append('text').attr('class','axis-label').attr('transform',`translate(16,${(SH-sm.b+sm.t)/2}) rotate(-90)`).attr('text-anchor','middle');
+  const sBr = ssvg.append('g').attr('pointer-events','none');
+  sBr.append('text').attr('font-size',12).attr('font-weight',700).attr('fill','#00264A').attr('dx',10).attr('dy',4);
+  const varLabel = v => `${t(v)} (${v==='litres' ? t('unitL') : t('unitD')})`;
+
+  function drawScatter(){
+    const {sx, sy} = state;
+    const x = d3.scaleLinear().domain([0, d3.max(rows,d=>d[sx])]).nice().range([sm.l, SW-sm.r]);
+    const y = d3.scaleLinear().domain([0, d3.max(rows,d=>d[sy])]).nice().range([SH-sm.b, sm.t]);
+    const tr = ssvg.transition().duration(900).ease(d3.easeCubicInOut);
+    sgX.transition(tr).call(d3.axisBottom(x).ticks(6).tickFormat(v=>nf(v)));
+    sgY.transition(tr).call(d3.axisLeft(y).ticks(6).tickFormat(v=>nf(v)));
+    sgGrid.transition(tr).call(g => g.attr('transform',`translate(${sm.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(SW-sm.l-sm.r)).tickFormat('')));
+    sLabX.text(varLabel(sx)); sLabY.text(varLabel(sy));
+    const r = R[sx][sy];
+    document.getElementById('scTitle').textContent = `${t(sx)} × ${t(sy)}`;
+    document.getElementById('scR').textContent = t('scR',{r:nf(r,2)});
+    // regressão
+    const mx = d3.mean(rows,d=>d[sx]), my = d3.mean(rows,d=>d[sy]);
+    const slope = d3.sum(rows,d=>(d[sx]-mx)*(d[sy]-my)) / d3.sum(rows,d=>(d[sx]-mx)**2);
+    const icpt = my - slope*mx;
+    let x0 = x.domain()[0], x1 = x.domain()[1];
+    const yAt = v => icpt + slope*v, ymax = y.domain()[1];
+    if(yAt(x1) > ymax) x1 = (ymax-icpt)/slope;
+    if(yAt(x0) < 0) x0 = -icpt/slope;
+    sReg.transition(tr).attr('x1',x(x0)).attr('y1',y(yAt(x0))).attr('x2',x(x1)).attr('y2',y(yAt(x1)));
+    const col = COLORS[sx]==='#9CC7D8' ? '#7FB6CC' : COLORS[sx];
+    sgPts.selectAll('circle').data(rows, d=>d.a2).join(
+      en => en.append('circle').attr('class','pt').attr('cx',x(0)).attr('cy',y(0)).attr('r',0)
+              .attr('stroke','#fff').attr('stroke-width',1)
+              .on('mousemove',(ev,d)=>{ d3.select(ev.currentTarget).attr('r',8); showTip(`<b>${cname(d)}</b><div class="row"><span>${t(state.sx)}</span><span>${fmtVal(state.sx,d[state.sx])}</span></div><div class="row"><span>${t(state.sy)}</span><span>${fmtVal(state.sy,d[state.sy])}</span></div>`, ev); })
+              .on('mouseleave',(ev,d)=>{ d3.select(ev.currentTarget).attr('r', d.a2==='BR'?7:5); hideTip(); })
+              .on('click',(ev,d)=>{ state.sel=d.a2; renderDetail(); markSel(); })
+    ).transition(tr).delay((d,i)=>i*3)
+      .attr('cx',d=>x(d[sx])).attr('cy',d=>y(d[sy])).attr('r',d=>d.a2==='BR'?7:5)
+      .attr('fill',d=>d.a2==='BR'?'#00264A':col).attr('fill-opacity',d=>d.a2==='BR'?1:.6);
+    sgPts.selectAll('circle').filter(d=>d.a2==='BR').raise();
+    const br = byA2.get('BR');
+    sBr.raise().transition(tr).attr('transform',`translate(${x(br[sx])},${y(br[sy])})`);
+    sBr.select('text').text(cname(br));
+  }
+
+  // Matriz
+  const msvg = d3.select('#matrix');
+  const M = {l:78, t:14, s:76};
+  const mcol = d3.interpolateRgbBasis(['#F6F6F6','#C4DEE9','#5CA1BC','#00264A']);
+  function drawMatrix(){
+    const cells = [];
+    VARS.forEach((a,i)=>VARS.forEach((b,j)=>cells.push({a,b,i,j,r:R[a][b]})));
+    const lbl = v => v==='litres' ? t('litresShort') : t(v);
+    msvg.selectAll('.rl').data(VARS).join('text').attr('class','rl axis-label').attr('x',M.l-8).attr('y',(d,i)=>M.t+i*M.s+M.s/2+4).attr('text-anchor','end').text(lbl);
+    msvg.selectAll('.cl').data(VARS).join('text').attr('class','cl axis-label').attr('x',(d,i)=>M.l+i*M.s+M.s/2).attr('y',M.t+4*M.s+18).attr('text-anchor','middle').text(lbl);
+    const g = msvg.selectAll('g.cell').data(cells, d=>d.a+d.b).join(en => {
+      const gg = en.append('g').attr('class','cell').attr('transform',d=>`translate(${M.l+d.j*M.s},${M.t+d.i*M.s})`);
+      gg.append('rect').attr('x',3).attr('y',3).attr('rx',10).attr('width',M.s-6).attr('height',M.s-6).attr('fill','#F6F6F6')
+        .transition().delay(d=>(d.i+d.j)*90).duration(600).attr('fill',d=>mcol(Math.abs(d.r)));
+      gg.append('text').attr('x',M.s/2).attr('y',M.s/2+5).attr('text-anchor','middle').attr('font-size',15).attr('font-weight',700).attr('opacity',0)
+        .transition().delay(d=>(d.i+d.j)*90+300).attr('opacity',1);
+      gg.on('click',(ev,d)=>{ if(d.a===d.b) return; state.sx=d.b; state.sy=d.a; renderCorrCards(); drawScatter(); drawMatrix(); })
+        .on('mousemove',(ev,d)=>showTip(`<b>${lbl(d.a)} × ${lbl(d.b)}</b>r = ${nf(d.r,3)}<br>${t('corr')} ${t(strength(d.r))}`,ev))
+        .on('mouseleave',hideTip);
+      return gg;
+    });
+    g.select('text').text(d=>nf(d.r,2)).attr('fill',d=>Math.abs(d.r)>.55?'#fff':'#00264A');
+    g.select('rect').attr('stroke',d=>(d.a===state.sy&&d.b===state.sx)?'#5CA1BC':'none').attr('stroke-width',3);
+  }
+
+  function relang(){
+    renderPills(); update(); renderDetail(); renderCorrCards(); drawScatter(); drawMatrix();
+    if(paths) paths.attr('aria-label', f=>f.data?cname(f.data):'');
+    if(!paths) msg.textContent = msg.dataset.err ? t('mapErr') : t('loadingMap');
+  }
+  return {relang};
+})();
+
+/* ================= NOMES (IBGE) ================= */
+const Names = (function(){
+  const PERIODS = ['1930[','[1930,1940[','[1940,1950[','[1950,1960[','[1960,1970[','[1970,1980[','[1980,1990[','[1990,2000[','[2000,2010['];
+  const plabel = i => i===0 ? t('before1930') : String(1920 + i*10);
+  const PIN_COLORS = ['#00264A','#69727D','#9CC7D8'];
+  const st = {sex:'', live:null, pinned:[], decade:'', started:false, reqId:0};
+  const cache = new Map();
+  const $ = id => document.getElementById(id);
+  const input = $('nameInput'), msgEl = $('nameMsg');
+  const title = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+  async function fetchName(nome, sex){
+    const k = nome.toLowerCase()+'|'+sex;
+    if(cache.has(k)) return cache.get(k);
+    const r = await fetch(IBGE + encodeURIComponent(nome) + (sex ? '?sexo='+sex : ''));
+    if(!r.ok) throw new Error('http');
+    const j = await r.json();
+    let out = null;
+    if(Array.isArray(j) && j.length && j[0].res){
+      const m = new Map(j[0].res.map(p=>[p.periodo, p.frequencia]));
+      out = {name: title(j[0].nome || nome), values: PERIODS.map((p,i)=>({i, v: m.get(p) || 0}))};
+    }
+    cache.set(k, out); return out;
+  }
+
+  // ---- gráfico ----
+  const W=900, H=440, m={t:44,r:30,b:56,l:72};
+  const svg = d3.select('#lineChart');
+  const defs = svg.append('defs');
+  const gGrid = svg.append('g').attr('class','grid').attr('transform',`translate(${m.l},0)`);
+  const gX = svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`);
+  const gY = svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`);
+  const labX = svg.append('text').attr('class','axis-label').attr('x',(W+m.l-m.r)/2).attr('y',H-10).attr('text-anchor','middle');
+  const labY = svg.append('text').attr('class','axis-label').attr('transform',`translate(18,${(H-m.b+m.t)/2}) rotate(-90)`).attr('text-anchor','middle');
+  const gSeries = svg.append('g');
+  const gPeak = svg.append('g');
+  const hoverLine = svg.append('line').attr('class','hover-line').attr('y1',m.t-10).attr('y2',H-m.b).attr('opacity',0);
+  const overlay = svg.append('rect').attr('x',m.l).attr('y',m.t-10).attr('width',W-m.l-m.r).attr('height',H-m.b-m.t+10).attr('fill','transparent');
+  const x = d3.scalePoint().domain(d3.range(PERIODS.length)).range([m.l, W-m.r]).padding(.35);
+  const y = d3.scaleLinear().range([H-m.b, m.t]);
+  const line = d3.line().x(d=>x(d.i)).y(d=>y(d.v)).curve(d3.curveMonotoneX);
+  const area = d3.area().x(d=>x(d.i)).y0(()=>y(0)).y1(d=>y(d.v)).curve(d3.curveMonotoneX);
+  const safe = s => s.replace(/[^a-z0-9]/gi,'_');
+
+  function series(){
+    const list = st.pinned.map((s,i)=>({...s, color:PIN_COLORS[i]}));
+    if(st.live && !st.pinned.some(p=>p.key===st.live.key)) list.push({...st.live, color:'#5CA1BC', live:true});
+    return list;
+  }
+
+  function draw(replay){
+    const all = series();
+    $('chartEmpty').classList.toggle('on', !all.length);
+    if(!all.length) $('chartEmpty').textContent = t('typeName');
+    const max = d3.max(all, s=>d3.max(s.values, v=>v.v)) || 100;
+    y.domain([0, max*1.12]).nice();
+    const tr = svg.transition().duration(850).ease(d3.easeCubicInOut);
+    gY.transition(tr).call(d3.axisLeft(y).ticks(6).tickFormat(v=>nfc(v)));
+    gGrid.transition(tr).call(d3.axisLeft(y).ticks(6).tickSize(-(W-m.l-m.r)).tickFormat(''));
+    gX.call(d3.axisBottom(x).tickFormat(plabel).tickSizeOuter(0));
+    labX.text(t('decade')); labY.text(t('births'));
+    if(replay) gSeries.selectAll('g.series').remove();
+
+    // gradientes
+    defs.selectAll('linearGradient').data(all, d=>d.key).join(en=>{
+      const g = en.append('linearGradient').attr('x1',0).attr('x2',0).attr('y1',0).attr('y2',1);
+      g.append('stop').attr('offset','0%'); g.append('stop').attr('offset','100%').attr('stop-opacity',0);
+      return g;
+    }).attr('id',d=>'grad_'+safe(d.key)).each(function(d){ d3.select(this).selectAll('stop').attr('stop-color',d.color).filter((x,i)=>i===0).attr('stop-opacity', d.live ? .32 : .16); });
+
+    const groups = gSeries.selectAll('g.series').data(all, d=>d.key);
+    groups.exit().transition().duration(400).style('opacity',0).remove();
+    const en = groups.enter().append('g').attr('class','series');
+    en.append('path').attr('class','area').attr('fill',d=>`url(#grad_${safe(d.key)})`).attr('opacity',0)
+      .attr('d', d=>area(d.values.map(v=>({...v, v:0}))))
+      .transition().delay(300).duration(1300).ease(d3.easeCubicOut).attr('opacity',1).attr('d',d=>area(d.values));
+    en.append('path').attr('class','line').attr('stroke',d=>d.color).attr('d',d=>line(d.values))
+      .each(function(){ const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray',`${L} ${L}`).attr('stroke-dashoffset',L); })
+      .transition().duration(1600).ease(d3.easeCubicInOut).attr('stroke-dashoffset',0)
+      .on('end', function(){ d3.select(this).attr('stroke-dasharray',null); });
+    en.append('g').attr('class','dots').selectAll('circle').data(d=>d.values.map(v=>({...v, color:d.color}))).join('circle')
+      .attr('cx',v=>x(v.i)).attr('cy',v=>y(v.v)).attr('r',0).attr('fill','#fff').attr('stroke',v=>v.color).attr('stroke-width',2.5)
+      .transition().delay(v=>200 + v.i*160).duration(650).ease(d3.easeBackOut.overshoot(3)).attr('r',5);
+
+    const upd = groups;
+    // séries já existentes: conclui qualquer animação de entrada em curso e faz o "morph" para a nova escala
+    upd.select('path.line').interrupt().attr('stroke-dasharray',null).attr('stroke-dashoffset',null)
+      .transition(tr).attr('d',d=>line(d.values)).attr('stroke',d=>d.color);
+    upd.select('path.area').interrupt().attr('fill',d=>`url(#grad_${safe(d.key)})`).transition(tr).attr('opacity',1).attr('d',d=>area(d.values));
+    upd.select('g.dots').selectAll('circle').data(d=>d.values.map(v=>({...v, color:d.color}))).interrupt()
+      .transition(tr).attr('cx',v=>x(v.i)).attr('cy',v=>y(v.v)).attr('r',5).attr('stroke',v=>v.color);
+    gSeries.selectAll('g.series').filter(d=>d.live).raise();
+
+    drawPeak(all, replay ? 1800 : (en.size() ? 1700 : 850));
+    updateKpis(all);
+  }
+
+  function drawPeak(all, delay){
+    gPeak.selectAll('*').remove();
+    const s = all.find(d=>d.live) || all[all.length-1];
+    if(!s) return;
+    const pk = d3.greatest(s.values, v=>v.v);
+    if(!pk || !pk.v) return;
+    const g = gPeak.append('g').attr('transform',`translate(${x(pk.i)},${y(pk.v)})`).attr('opacity',0);
+    g.append('circle').attr('class','peak-ring').attr('r',8).attr('stroke',s.color);
+    g.append('circle').attr('r',6).attr('fill',s.color);
+    const lab = g.append('g').attr('class','peak-label');
+    const txt = `${t('peak')} · ${plabel(pk.i)} · ${nf(pk.v)}`;
+    const tx = lab.append('text').attr('text-anchor','middle').attr('y',-20).text(txt);
+    const bw = tx.node().getComputedTextLength() + 20;
+    let shift = 0; const cx = x(pk.i);
+    if(cx - bw/2 < m.l) shift = m.l - (cx - bw/2); if(cx + bw/2 > W-4) shift = (W-4) - (cx + bw/2);
+    lab.insert('rect','text').attr('x',-bw/2+shift).attr('y',-36).attr('width',bw).attr('height',24).attr('rx',12);
+    tx.attr('x',shift);
+    g.transition().delay(delay).duration(500).attr('opacity',1);
+    lab.attr('transform','translate(0,8)').transition().delay(delay).duration(600).ease(d3.easeBackOut).attr('transform','translate(0,0)');
+  }
+
+  function updateKpis(all){
+    const s = all.find(d=>d.live) || all[all.length-1];
+    const vals = s ? s.values : PERIODS.map((p,i)=>({i,v:0}));
+    const total = d3.sum(vals, v=>v.v);
+    countUp($('nkTotal'), total, v=>nf(v));
+    $('nkTotalS').textContent = s ? s.name : '';
+    const pk = d3.greatest(vals, v=>v.v);
+    $('nkPeak').textContent = s && pk.v ? plabel(pk.i) : '–';
+    $('nkPeakS').textContent = s && pk.v ? `${nf(pk.v)} ${state.lang==='pt'?'nascimentos':'births'}` : '';
+    countUp($('nkLast'), vals[8].v, v=>nf(v));
+    const a = vals[7].v, b = vals[8].v;
+    const tr = $('nkTrend');
+    if(a){ const pct = (b-a)/a*100; countUp(tr, pct, v=>(v>0?'+':'')+nf(v,1)+'%'); tr.style.color = pct>=0 ? 'var(--marinho)' : '#DD3333'; }
+    else { tr.__v = 0; tr.textContent = '–'; tr.style.color=''; }
+  }
+
+  // hover
+  overlay.on('mousemove', ev => {
+    const all = series(); if(!all.length) return;
+    const [mx] = d3.pointer(ev);
+    const i = d3.minIndex(x.domain(), d=>Math.abs(x(d)-mx));
+    hoverLine.attr('x1',x(i)).attr('x2',x(i)).attr('opacity',.5);
+    gSeries.selectAll('g.dots circle').attr('r', v=>v.i===i ? 8 : 5).attr('fill', v=>v.i===i ? v.color : '#fff');
+    const rowsH = [...all].sort((a,b)=>b.values[i].v-a.values[i].v).map(s=>`<div class="row"><span><i class="dot" style="background:${s.color}"></i>${s.name}</span><span>${nf(s.values[i].v)}</span></div>`).join('');
+    showTip(`<b>${plabel(i)}</b>${rowsH}`, ev);
+  }).on('mouseleave', () => {
+    hoverLine.attr('opacity',0); hideTip();
+    gSeries.selectAll('g.dots circle').attr('r',5).attr('fill','#fff');
+  });
+
+  // ---- busca ----
+  let deb;
+  input.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(search, 420); });
+  input.addEventListener('keydown', e => { if(e.key==='Enter'){ clearTimeout(deb); search(); } });
+
+  function setLoading(on){ $('spin').classList.toggle('on',on); $('chartLoading').classList.toggle('on',on); }
+  function setMsg(txt, err){ msgEl.textContent = txt; msgEl.classList.toggle('err', !!err); }
+
+  async function search(){
+    const raw = input.value.trim().split(/\s+/)[0] || '';
+    if(!raw){ st.live = null; setMsg(t('typeName')); draw(); renderChips(); return; }
+    if(!/^[\p{L}'-]+$/u.test(raw)){ setMsg(t('onlyLetters'), true); return; }
+    const id = ++st.reqId;
+    setLoading(true);
+    try{
+      const r = await fetchName(raw, st.sex);
+      if(id !== st.reqId) return;
+      if(!r){ setMsg(t('notFound',{n:title(raw)}), true); st.live = null; }
+      else { st.live = {key:r.name.toLowerCase(), name:r.name, values:r.values}; setMsg(t('found',{n:r.name, t:nf(d3.sum(r.values,v=>v.v))})); }
+    }catch(e){ if(id !== st.reqId) return; setMsg(t('netErr'), true); }
+    setLoading(false);
+    draw(); renderChips();
+  }
+
+  function renderChips(){
+    const box = $('chips'); box.innerHTML = '';
+    series().forEach(s => {
+      const c = document.createElement('span'); c.className = 'chip';
+      c.innerHTML = `<i class="dot" style="background:${s.color}"></i>${s.name}${s.live ? ` <small>${t('current')}</small>` : ''}`;
+      if(!s.live){
+        const b = document.createElement('button'); b.textContent = '×'; b.title = 'Remover';
+        b.onclick = () => { st.pinned = st.pinned.filter(p=>p.key!==s.key); draw(); renderChips(); };
+        c.appendChild(b);
+      }
+      box.appendChild(c);
+    });
+    const pin = $('pinBtn');
+    pin.disabled = !st.live || st.pinned.length>=3 || st.pinned.some(p=>p.key===st.live.key);
+  }
+  $('pinBtn').onclick = () => {
+    if(!st.live) return;
+    if(st.pinned.length>=3){ setMsg(t('maxPinned'), true); return; }
+    st.pinned.push({...st.live}); st.live = null; input.value = ''; input.focus();
+    gSeries.selectAll('g.series').filter(d=>d.live).remove();
+    draw(); renderChips(); setMsg(t('typeName'));
+  };
+  $('replayBtn').onclick = () => draw(true);
+
+  // sexo
+  document.querySelectorAll('#sexSeg button').forEach(b => b.onclick = async () => {
+    st.sex = b.dataset.sex;
+    document.querySelectorAll('#sexSeg button').forEach(x=>x.classList.toggle('is-on', x===b));
+    setLoading(true);
+    try{
+      const upd = await Promise.all(st.pinned.map(p=>fetchName(p.name, st.sex)));
+      st.pinned = st.pinned.map((p,i)=>upd[i] ? {...p, values:upd[i].values} : {...p, values:p.values.map(v=>({...v, v:0}))});
+    }catch(e){ setMsg(t('netErr'), true); }
+    setLoading(false);
+    await search(); loadRanking();
+  });
+
+  // ranking
+  const decSel = $('decadeSel');
+  function fillDecades(){
+    decSel.innerHTML = `<option value="">${t('allDecades')}</option>` + d3.range(1930,2010,10).map(d=>`<option value="${d}">${state.lang==='pt' ? 'Anos '+d : d+'s'}</option>`).join('');
+    decSel.value = st.decade;
+  }
+  decSel.onchange = () => { st.decade = decSel.value; loadRanking(); };
+  let rankData = null;
+  async function loadRanking(){
+    const q = new URLSearchParams(); if(st.sex) q.set('sexo', st.sex); if(st.decade) q.set('decada', st.decade);
+    const k = 'rank|'+q.toString();
+    try{
+      let res = cache.get(k);
+      if(!res){ const r = await fetch(IBGE + 'ranking' + (q.toString() ? '?'+q : '')); res = (await r.json())[0].res; cache.set(k,res); }
+      rankData = res; renderRanking();
+    }catch(e){ $('rankList').innerHTML = `<li style="opacity:1;animation:none;cursor:default" class="note">${t('netErr')}</li>`; }
+  }
+  function renderRanking(){
+    if(!rankData) return;
+    const mx = rankData[0].frequencia;
+    $('rankList').innerHTML = rankData.map((d,i)=>`<li data-n="${d.nome}" style="animation-delay:${i*35}ms"><span class="i">${d.ranking}</span><span class="n">${title(d.nome)}</span><span class="v">${nfc(d.frequencia)}</span><span class="b" style="width:${d.frequencia/mx*62}%"></span></li>`).join('');
+    $('rankList').querySelectorAll('li').forEach(li => li.onclick = () => { input.value = title(li.dataset.n); search(); window.scrollTo({top:0,behavior:'smooth'}); });
+  }
+
+  function activate(){
+    if(st.started){ return; }
+    st.started = true; fillDecades(); search(); loadRanking();
+  }
+  function relang(){
+    fillDecades();
+    if(!st.started) return;
+    draw(); renderChips(); renderRanking();
+    if(st.live) setMsg(t('found',{n:st.live.name, t:nf(d3.sum(st.live.values,v=>v.v))}));
+  }
+  return {activate, relang};
+})();
+
+applyLang();
+})();
+</script>
+</body>
+</html>
